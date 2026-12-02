@@ -5,6 +5,7 @@ import '../../core/format.dart';
 import '../../models/producto.dart';
 import '../../services/admin_service.dart';
 import '../../services/cliente_service.dart';
+import '../../widgets/brand.dart';
 import '../../widgets/ui.dart';
 
 /// Registro manual de un domicilio por el personal (pedido telefónico).
@@ -86,6 +87,7 @@ class _DomicilioFormScreenState extends State<DomicilioFormScreen> {
             final c = _cantidades[p.id] ?? 0;
             return ListTile(
               contentPadding: EdgeInsets.zero,
+              leading: FotoProducto(url: p.imagenUrl, width: 48, height: 48, radius: 10),
               title: Text(p.nombre),
               subtitle: Text('${dinero(p.precio)} · stock ${p.inventario?.cantidad ?? '-'}'),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [

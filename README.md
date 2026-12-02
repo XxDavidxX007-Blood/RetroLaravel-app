@@ -21,8 +21,18 @@ App móvil del sistema de restaurante. Consume la API REST v1 del proyecto Larav
 - Inventario: entradas/salidas, historial, stock bajo, creación y edición.
 - Menú, usuarios y reportes (solo admin).
 
+**Diseño**
+- Identidad de la web: dorado `#C5A059` sobre negro, títulos en Playfair Display y texto en Montserrat.
+- Logo de la copa animado, transiciones entre pantallas, aparición escalonada de listas, contadores que "saltan" y foto del plato con animación Hero al abrir el detalle.
+- Ícono de la app y pantalla de arranque con la copa dorada (`assets/branding/`, se regeneran con `dart run flutter_launcher_icons`).
+
+**Fotos**
+- Catálogo en grilla con la foto de cada plato; fotos en carrito, pedidos, domicilios, inventario y menú.
+- El administrador puede tomar o elegir una foto (cámara o galería) para cada plato, y cada usuario para su perfil.
+
 **Sincronización**
 - Tiempo real con Laravel Reverb (canales privados `usuarios.{id}` y `restaurante.staff`).
+- Canal público `menu`: cuando cambia la foto, el precio, la visibilidad o el stock de un plato, el catálogo se actualiza solo en la app y en la web.
 - Si Reverb no está configurado o se cae, la app consulta el servidor cada 15 segundos.
 
 ## Estructura
@@ -74,6 +84,15 @@ lib/
 
 3. Usuarios de prueba (creados por los seeders, contraseña `password123`):
    `tovar@gmail.com` (Administrador), `keiner@gmail.com` (Empleado), `alicia@gmail.com` (Cliente).
+
+## Generar la APK
+
+```bash
+flutter build apk --release --dart-define=API_BASE_URL=http://TU_IP:8001/api/v1 --dart-define=REVERB_APP_KEY=TU_CLAVE --dart-define=REVERB_PORT=8080
+```
+
+Queda en `build/app/outputs/flutter-apk/app-release.apk`. Está firmada con la llave de depuración,
+sirve para instalarla directamente en el celular (no para publicarla en Play Store).
 
 ## Pruebas y análisis
 

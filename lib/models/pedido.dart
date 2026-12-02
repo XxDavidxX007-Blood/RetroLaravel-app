@@ -1,10 +1,11 @@
 import '../core/format.dart';
 
 class DetallePedido {
-  DetallePedido({required this.productoId, this.producto, required this.cantidad, required this.precioUnitario, required this.subtotal});
+  DetallePedido({required this.productoId, this.producto, this.imagenUrl, required this.cantidad, required this.precioUnitario, required this.subtotal});
 
   final int productoId;
   final String? producto;
+  final String? imagenUrl;
   final int cantidad;
   final double precioUnitario;
   final double subtotal;
@@ -12,6 +13,7 @@ class DetallePedido {
   factory DetallePedido.fromJson(Map<String, dynamic> j) => DetallePedido(
         productoId: toInt(j['producto_id']),
         producto: j['producto'] as String?,
+        imagenUrl: j['producto_imagen_url'] as String?,
         cantidad: toInt(j['cantidad']),
         precioUnitario: toDouble(j['precio_unitario']),
         subtotal: toDouble(j['subtotal']),

@@ -6,6 +6,8 @@ import '../../models/producto.dart';
 import '../../services/admin_service.dart';
 import '../../services/cliente_service.dart';
 import '../../widgets/paginated_list.dart';
+import '../../widgets/brand.dart';
+import '../../widgets/selector_foto.dart';
 import '../../widgets/ui.dart';
 import 'admin_home_screen.dart';
 
@@ -68,7 +70,7 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
       floatingActionButton: FloatingActionButton.extended(onPressed: _formulario, icon: const Icon(Icons.add), label: const Text('Plato')),
       body: PaginatedList<Producto>(
         controller: _lista,
-        syncOn: const {},
+        syncOn: const {'producto'},
         emptyIcon: Icons.restaurant_menu,
         emptyText: 'No hay platos con este filtro.',
         onPageLoaded: (p) {
@@ -87,10 +89,7 @@ class _MenuAdminScreenState extends State<MenuAdminScreen> {
         fetch: (page) => service.menu(page: page, search: _search, visibilidad: _visibilidad),
         itemBuilder: (ctx, p) => Card(
           child: ListTile(
-            leading: CircleAvatar(
-              backgroundImage: p.imagenUrl != null ? NetworkImage(p.imagenUrl!) : null,
-              child: p.imagenUrl == null ? const Icon(Icons.fastfood) : null,
-            ),
+            leading: FotoProducto(url: p.imagenUrl, width: 56, height: 56, radius: 12),
             title: Text(p.nombre, style: TextStyle(decoration: p.estado ? null : TextDecoration.lineThrough)),
             subtitle: Text('${p.categoria?.nombre ?? ''} · ${dinero(p.precio)}'),
             onTap: () => _formulario(p),
@@ -136,6 +135,7 @@ class _PlatoFormState extends State<PlatoForm> {
   late int? _categoriaId = p?.categoriaId;
   late bool _visible = p?.estado ?? true;
   List<Categoria> _categorias = [];
+  FotoElegida? _foto;
   bool _guardando = false;
 
   @override
@@ -155,10 +155,10 @@ class _PlatoFormState extends State<PlatoForm> {
       'precio': _precio.text.trim(),
       'descripcion': _desc.text.trim(),
       'estado': _visible ? '1' : '0',
-      if (_imagen.text.trim().isNotEmpty) 'imagen_url': _imagen.text.trim(),
+      if (_foto == null && _imagen.text.trim().isNotEmpty) 'imagen_url': _imagen.text.trim(),
       if (p == null) 'stock_inicial': _stock.text.trim(),
     };
-    final ok = await ejecutar(context, () => context.read<AdminService>().guardarPlato(p?.id, campos));
+    final ok = await ejecutar(context, () => context.read<AdminService>().guardarPlato(p?.id, campos, foto: _foto?.bytes, nombreFoto: _foto?.nombre));
     if (mounted) setState(() => _guardando = false);
     if (ok && mounted) Navigator.pop(context, true);
   }
@@ -170,6 +170,10 @@ class _PlatoFormState extends State<PlatoForm> {
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [
+          SelectorFoto(urlActual: p?.imagenUrl, nueva: _foto, onElegida: (f) => setState(() => _foto = f)),
+          const SizedBox(height: 6),
+          Text('Toca la foto para tomar una nueva o elegirla de la galería. Se actualiza en vivo en la app y en la web.', style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 16),
           TextFormField(controller: _nombre, decoration: const InputDecoration(labelText: 'Nombre'), validator: (v) => v == null || v.trim().isEmpty ? 'Obligatorio' : null),
           const SizedBox(height: 12),
           DropdownButtonFormField<int>(
@@ -184,7 +188,7 @@ class _PlatoFormState extends State<PlatoForm> {
           const SizedBox(height: 12),
           TextFormField(controller: _desc, maxLines: 3, decoration: const InputDecoration(labelText: 'Descripción')),
           const SizedBox(height: 12),
-          TextFormField(controller: _imagen, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'URL de la imagen (opcional)')),
+          TextFormField(controller: _imagen, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'O pega la URL de una imagen (opcional)')),
           if (p == null) ...[
             const SizedBox(height: 12),
             TextFormField(controller: _stock, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stock inicial')),

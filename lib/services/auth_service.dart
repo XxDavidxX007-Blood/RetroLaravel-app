@@ -39,15 +39,15 @@ class AuthService {
 
   Future<void> logout() => api.post('/auth/logout');
 
-  Future<User> actualizarPerfil({required String name, String? apellidos, String? telefono, String? password, String? fotoPath}) async {
+  Future<User> actualizarPerfil({required String name, String? apellidos, String? telefono, String? password, List<int>? foto, String? nombreFoto}) async {
     final fields = <String, String>{
       'name': name,
       'apellidos': apellidos ?? '',
       'telefono': telefono ?? '',
       if (password != null && password.isNotEmpty) ...{'password': password, 'password_confirmation': password},
     };
-    final r = fotoPath != null
-        ? await api.multipart('/perfil', fields, fileField: 'foto', filePath: fotoPath)
+    final r = foto != null
+        ? await api.multipart('/perfil', fields, fileField: 'foto', bytes: foto, filename: nombreFoto)
         : await api.put('/perfil', fields);
     return User.fromJson(r.dataMap);
   }

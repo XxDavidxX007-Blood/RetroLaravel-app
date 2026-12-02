@@ -5,6 +5,7 @@ import '../../core/format.dart';
 import '../../models/pedido.dart';
 import '../../services/cliente_service.dart';
 import '../../widgets/paginated_list.dart';
+import '../../widgets/brand.dart';
 import '../../widgets/ui.dart';
 import '../comun/pedido_detalle.dart';
 
@@ -77,6 +78,7 @@ class _ListaPedidosState extends State<_ListaPedidos> with AutomaticKeepAliveCli
                 ),
             ],
           ),
+          leading: FotoProducto(url: p.detalles.isNotEmpty ? p.detalles.first.imagenUrl : null, width: 52, height: 52, radius: 12, icono: Icons.receipt_long),
           title: Text(p.codigo, style: const TextStyle(fontWeight: FontWeight.bold)),
           subtitle: Text('${p.tipo ?? ''} · ${fechaHora(p.createdAt)}\n${p.detalles.length} producto(s)'),
           isThreeLine: true,

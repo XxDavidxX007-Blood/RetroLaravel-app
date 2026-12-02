@@ -7,6 +7,7 @@ import '../../services/admin_service.dart';
 import '../../services/cliente_service.dart';
 import '../../state/auth_provider.dart';
 import '../../widgets/paginated_list.dart';
+import '../../widgets/brand.dart';
 import '../../widgets/ui.dart';
 import 'admin_home_screen.dart';
 
@@ -151,6 +152,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
           final inv = p.inventario;
           return Card(
             child: ListTile(
+              leading: FotoProducto(url: p.imagenUrl, width: 52, height: 52, radius: 12),
               title: Text(p.nombre, style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text('${p.categoria?.nombre ?? ''} · ${dinero(p.precio)}\nStock: ${inv?.cantidad ?? 0} ${inv?.unidad ?? ''} (mín. ${inv?.stockMinimo ?? 0})'),
               isThreeLine: true,

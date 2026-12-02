@@ -65,9 +65,10 @@ class AdminService {
         Producto.fromJson,
       );
 
-  Future<String> guardarPlato(int? id, Map<String, String> campos, {String? imagenPath}) async {
+  /// Crea o edita un plato. [foto] son los bytes de la imagen elegida en la galería o la cámara.
+  Future<String> guardarPlato(int? id, Map<String, String> campos, {List<int>? foto, String? nombreFoto}) async {
     final path = id == null ? '/admin/menu' : '/admin/menu/$id';
-    return (await api.multipart(path, campos, fileField: imagenPath != null ? 'imagen' : null, filePath: imagenPath)).message;
+    return (await api.multipart(path, campos, fileField: foto != null ? 'imagen' : null, bytes: foto, filename: nombreFoto)).message;
   }
 
   Future<String> toggleVisibilidadPlato(int id) async => (await api.patch('/admin/menu/$id/estado')).message;

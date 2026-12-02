@@ -6,7 +6,7 @@ import 'package:dart_pusher_channels/dart_pusher_channels.dart';
 import '../core/config.dart';
 import '../models/user.dart';
 
-/// Evento de sincronización. [tipo] = pedido | reserva | tick (refresco periódico).
+/// Evento de sincronización. [tipo] = pedido | reserva | producto | tick (refresco periódico).
 class SyncEvent {
   SyncEvent(this.tipo, [this.data = const {}]);
   final String tipo;
@@ -71,6 +71,10 @@ class RealtimeService {
         if (user.isStaff) canal('private-restaurante.staff'),
       ];
 
+      // Canal público del menú: fotos, precios, visibilidad y stock de los platos.
+      final menu = client.publicChannel('menu');
+      _subs.add(menu.bind('producto.actualizado').listen((e) => _emitir('producto', e.data)));
+
       for (final c in canales) {
         _subs.add(c.bind('pedido.actualizado').listen((e) => _emitir('pedido', e.data)));
         _subs.add(c.bind('reserva.actualizada').listen((e) => _emitir('reserva', e.data)));
@@ -78,6 +82,7 @@ class RealtimeService {
 
       _connSub = client.onConnectionEstablished.listen((_) {
         _wsConectado = true;
+        menu.subscribeIfNotUnsubscribed();
         for (final c in canales) {
           c.subscribeIfNotUnsubscribed();
         }

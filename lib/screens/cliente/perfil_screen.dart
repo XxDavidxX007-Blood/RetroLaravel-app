@@ -3,8 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../../services/auth_service.dart';
 import '../../core/api_client.dart';
+import '../../core/theme.dart';
 import '../../services/realtime_service.dart';
 import '../../state/auth_provider.dart';
+import '../../widgets/brand.dart';
+import '../../widgets/selector_foto.dart';
 import '../../widgets/ui.dart';
 import '../admin/admin_home_screen.dart';
 import '../auth/server_config_screen.dart';
@@ -24,6 +27,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
   late final _apellidos = TextEditingController(text: _user.apellidos ?? '');
   late final _telefono = TextEditingController(text: _user.telefono ?? '');
   final _password = TextEditingController();
+  FotoElegida? _foto;
   bool _guardando = false;
 
   Future<void> _guardar() async {
@@ -35,10 +39,13 @@ class _PerfilScreenState extends State<PerfilScreen> {
         apellidos: _apellidos.text.trim(),
         telefono: _telefono.text.trim(),
         password: _password.text,
+        foto: _foto?.bytes,
+        nombreFoto: _foto?.nombre,
       );
       if (!mounted) return;
       context.read<AuthProvider>().actualizarUsuario(u);
       _password.clear();
+      setState(() => _foto = null);
       mostrarMensaje(context, 'Perfil actualizado correctamente.');
     } catch (e) {
       if (mounted) mostrarMensaje(context, mensajeDeError(e), error: true);
@@ -59,12 +66,36 @@ class _PerfilScreenState extends State<PerfilScreen> {
         key: _form,
         child: ListView(padding: const EdgeInsets.all(20), children: [
           Center(
-            child: CircleAvatar(
-              radius: 40,
-              backgroundImage: user.fotoUrl != null ? NetworkImage(user.fotoUrl!) : null,
-              child: user.fotoUrl == null ? Text(user.name.isNotEmpty ? user.name[0].toUpperCase() : '?', style: const TextStyle(fontSize: 32)) : null,
+            child: GestureDetector(
+              onTap: () async {
+                final f = await elegirFoto(context);
+                if (f != null) setState(() => _foto = f);
+              },
+              child: Stack(children: [
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RetroColors.gradienteOro),
+                  child: ClipOval(
+                    child: SizedBox(
+                      width: 96,
+                      height: 96,
+                      child: _foto != null
+                          ? Image.memory(_foto!.bytes, fit: BoxFit.cover)
+                          : user.fotoUrl != null
+                              ? FotoProducto(url: user.fotoUrl, width: 96, height: 96, icono: Icons.person)
+                              : Container(
+                                  color: RetroColors.carbon,
+                                  alignment: Alignment.center,
+                                  child: Text(user.name.isNotEmpty ? user.name[0].toUpperCase() : '?', style: const TextStyle(fontSize: 36, color: RetroColors.gold)),
+                                ),
+                    ),
+                  ),
+                ),
+                const Positioned(right: 0, bottom: 0, child: CircleAvatar(radius: 15, backgroundColor: RetroColors.gold, child: Icon(Icons.photo_camera, size: 16, color: RetroColors.negro))),
+              ]),
             ),
           ),
+          if (_foto != null) const Center(child: Padding(padding: EdgeInsets.only(top: 6), child: Text('Nueva foto lista · toca "Guardar cambios"'))),
           const SizedBox(height: 8),
           Center(child: Text(user.email)),
           Center(child: Chip(label: Text(user.rol ?? 'Cliente'))),

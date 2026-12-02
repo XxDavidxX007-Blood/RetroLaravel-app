@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../state/auth_provider.dart';
+import '../../widgets/brand.dart';
 import '../cliente/perfil_screen.dart';
 import 'dashboard_screen.dart';
 import 'inventario_screen.dart';
@@ -58,7 +59,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         children: [
           DrawerHeader(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
-              Icon(Icons.restaurant, size: 40, color: Theme.of(context).colorScheme.primary),
+              const RetroLogo(size: 48, conTexto: false),
               const SizedBox(height: 8),
               Text(user.nombreCompleto, style: Theme.of(context).textTheme.titleMedium),
               Text(user.rol ?? '', style: Theme.of(context).textTheme.bodySmall),

@@ -7,6 +7,7 @@ import '../../services/cliente_service.dart';
 import '../../services/realtime_service.dart';
 import '../../state/auth_provider.dart';
 import '../../state/cart_provider.dart';
+import '../../widgets/brand.dart';
 import '../../widgets/ui.dart';
 
 /// Carrito + checkout: en mesa, a domicilio o para llevar.
@@ -80,6 +81,7 @@ class _CarritoScreenState extends State<CarritoScreen> {
                         padding: const EdgeInsets.all(8),
                         child: Column(children: [
                           ListTile(
+                            leading: Hero(tag: 'foto-${i.producto.id}', child: FotoProducto(url: i.producto.imagenUrl, width: 56, height: 56, radius: 12)),
                             title: Text(i.producto.nombre),
                             subtitle: Text('${dinero(i.producto.precio)} c/u'),
                             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -156,7 +158,7 @@ class _CarritoScreenState extends State<CarritoScreen> {
                   style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
                   child: _enviando
                       ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : Text('Confirmar pedido · ${dinero(cart.total)}'),
+                      : ContadorAnimado('Confirmar pedido · ${dinero(cart.total)}'),
                 ),
               ),
             ),

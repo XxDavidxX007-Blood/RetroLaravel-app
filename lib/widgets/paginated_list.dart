@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../core/api_client.dart';
 import '../services/realtime_service.dart';
+import 'brand.dart';
 import 'ui.dart';
 
 /// Controlador para recargar una [PaginatedList] desde fuera (tras crear/editar).
@@ -25,8 +26,14 @@ class PaginatedList<T> extends StatefulWidget {
     this.emptyText = 'No hay registros.',
     this.header,
     this.onPageLoaded,
-    this.syncOn = const {'tick', 'pedido', 'reserva'},
+    this.syncOn = const {'tick', 'pedido', 'reserva', 'producto'},
+    this.gridMaxExtent,
+    this.gridAspectRatio = 0.72,
   });
+
+  /// Si se indica, los elementos se muestran en grilla (p. ej. tarjetas con foto).
+  final double? gridMaxExtent;
+  final double gridAspectRatio;
 
   final Future<PageResult<T>> Function(int page) fetch;
   final Widget Function(BuildContext, T) itemBuilder;
@@ -155,6 +162,30 @@ class _PaginatedListState<T> extends State<PaginatedList<T>> {
         if (widget.header != null) widget.header!,
         SizedBox(height: 400, child: EmptyState(icono: widget.emptyIcon, texto: widget.emptyText)),
       ]);
+    } else if (widget.gridMaxExtent != null) {
+      body = CustomScrollView(
+        controller: _scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          if (widget.header != null) SliverToBoxAdapter(child: widget.header!),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
+            sliver: SliverGrid(
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: widget.gridMaxExtent!,
+                childAspectRatio: widget.gridAspectRatio,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+              ),
+              delegate: SliverChildBuilderDelegate(
+                (ctx, i) => EntradaAnimada(key: ValueKey(_items[i]), index: i, child: widget.itemBuilder(ctx, _items[i])),
+                childCount: _items.length,
+              ),
+            ),
+          ),
+          if (_hasMore) const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))),
+        ],
+      );
     } else {
       final offset = widget.header != null ? 1 : 0;
       body = ListView.builder(
@@ -168,7 +199,7 @@ class _PaginatedListState<T> extends State<PaginatedList<T>> {
           if (idx >= _items.length) {
             return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()));
           }
-          return widget.itemBuilder(ctx, _items[idx]);
+          return EntradaAnimada(key: ValueKey(_items[idx]), index: idx, child: widget.itemBuilder(ctx, _items[idx]));
         },
       );
     }

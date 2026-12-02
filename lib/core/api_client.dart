@@ -110,14 +110,14 @@ class ApiClient {
 
   Future<ApiResult> delete(String path) => _send(() => _http.delete(uri(path), headers: _headers));
 
-  /// Envío multipart (fotos de perfil, imágenes de platos).
-  Future<ApiResult> multipart(String path, Map<String, String> fields, {String? fileField, String? filePath}) {
+  /// Envío multipart (fotos de perfil, imágenes de platos). Funciona en móvil y web (bytes).
+  Future<ApiResult> multipart(String path, Map<String, String> fields, {String? fileField, List<int>? bytes, String? filename}) {
     return _send(() async {
       final req = http.MultipartRequest('POST', uri(path))
         ..headers.addAll({'Accept': 'application/json', if (token != null) 'Authorization': 'Bearer $token'})
         ..fields.addAll(fields);
-      if (fileField != null && filePath != null) {
-        req.files.add(await http.MultipartFile.fromPath(fileField, filePath));
+      if (fileField != null && bytes != null) {
+        req.files.add(http.MultipartFile.fromBytes(fileField, bytes, filename: filename ?? 'foto.jpg'));
       }
       return http.Response.fromStream(await _http.send(req));
     });

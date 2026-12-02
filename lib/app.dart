@@ -1,34 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'core/theme.dart';
 import 'screens/admin/admin_home_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/cliente/cliente_home_screen.dart';
 import 'state/auth_provider.dart';
 import 'state/cart_provider.dart';
+import 'widgets/brand.dart';
 
 class RetroRestauranteApp extends StatelessWidget {
   const RetroRestauranteApp({super.key});
-
-  static const _seed = Color(0xFFC0392B); // rojo "retro"
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Retro Restaurant',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: _seed),
-        useMaterial3: true,
-        inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
-        cardTheme: const CardThemeData(margin: EdgeInsets.symmetric(horizontal: 12, vertical: 6)),
-      ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: _seed, brightness: Brightness.dark),
-        useMaterial3: true,
-        inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
-        cardTheme: const CardThemeData(margin: EdgeInsets.symmetric(horizontal: 12, vertical: 6)),
-      ),
+      theme: RetroTheme.claro,
+      darkTheme: RetroTheme.oscuro,
+      // La marca es dorado sobre negro: la app arranca en modo oscuro, como la web.
+      themeMode: ThemeMode.dark,
       home: const _RootGate(),
     );
   }
@@ -42,12 +34,19 @@ class _RootGate extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
 
-    return switch (auth.status) {
-      AuthStatus.cargando => const Scaffold(body: Center(child: CircularProgressIndicator())),
+    final Widget pantalla = switch (auth.status) {
+      AuthStatus.cargando => const Scaffold(body: FondoRetro(child: Center(child: RetroLogo(size: 120, latido: true)))),
       AuthStatus.invitado => const LoginScreen(),
       AuthStatus.autenticado => auth.user!.isStaff
           ? const AdminHomeScreen()
           : ChangeNotifierProvider.value(value: context.read<CartProvider>(), child: const ClienteHomeScreen()),
     };
+
+    // Transición suave entre carga, login y la app.
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 500),
+      switchInCurve: Curves.easeOutCubic,
+      child: KeyedSubtree(key: ValueKey('${auth.status}-${auth.user?.id}'), child: pantalla),
+    );
   }
 }

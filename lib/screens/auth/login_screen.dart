@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../state/auth_provider.dart';
+import '../../core/theme.dart';
+import '../../widgets/brand.dart';
 import '../../widgets/ui.dart';
 import 'register_screen.dart';
 import 'server_config_screen.dart';
@@ -50,9 +52,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
         actions: [
           IconButton(
             tooltip: 'Servidor',
@@ -61,7 +64,8 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ],
       ),
-      body: SafeArea(
+      body: FondoRetro(
+        child: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -70,10 +74,9 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Form(
                 key: _form,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Icon(Icons.restaurant_menu, size: 72, color: cs.primary),
-                  const SizedBox(height: 8),
-                  Text('Retro Restaurant', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
-                  Text('Inicia sesión para continuar', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+                  const RetroLogo(size: 110),
+                  const SizedBox(height: 12),
+                  Text('Inicia sesión para continuar', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: RetroColors.goldLight)),
                   const SizedBox(height: 32),
                   TextFormField(
                     controller: _email,
@@ -116,6 +119,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

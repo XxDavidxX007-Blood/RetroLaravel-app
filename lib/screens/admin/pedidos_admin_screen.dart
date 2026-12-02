@@ -7,6 +7,7 @@ import '../../models/pedido.dart';
 import '../../services/admin_service.dart';
 import '../../services/cliente_service.dart';
 import '../../widgets/paginated_list.dart';
+import '../../widgets/brand.dart';
 import '../../widgets/ui.dart';
 import '../comun/pedido_detalle.dart';
 import 'admin_home_screen.dart';
@@ -168,6 +169,7 @@ class _PedidosAdminScreenState extends State<PedidosAdminScreen> {
         itemBuilder: (ctx, p) => Card(
           child: ListTile(
             onTap: () => _abrirDetalle(p),
+            leading: FotoProducto(url: p.detalles.isNotEmpty ? p.detalles.first.imagenUrl : null, width: 52, height: 52, radius: 12, icono: Icons.receipt_long),
             title: Text('${p.codigo} · ${p.clienteNombre ?? 'Cliente'}', style: const TextStyle(fontWeight: FontWeight.bold)),
             subtitle: Text('${p.direccion ?? p.observaciones ?? p.tipo ?? ''}\n${fechaHora(p.createdAt)}', maxLines: 2, overflow: TextOverflow.ellipsis),
             isThreeLine: true,

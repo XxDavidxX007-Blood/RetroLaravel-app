@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../models/pedido.dart';
+import '../../widgets/brand.dart';
 import '../../widgets/ui.dart';
 
 /// Hoja inferior con el detalle de un pedido. [acciones] se muestran al final.
@@ -42,6 +43,7 @@ Future<void> mostrarDetallePedido(BuildContext context, Future<Pedido> Function(
             const Divider(),
             ...p.detalles.map((d) => ListTile(
                   contentPadding: EdgeInsets.zero,
+                  leading: FotoProducto(url: d.imagenUrl, width: 52, height: 52, radius: 12),
                   title: Text(d.producto ?? 'Producto'),
                   subtitle: Text('${d.cantidad} × ${dinero(d.precioUnitario)}'),
                   trailing: Text(dinero(d.subtotal), style: const TextStyle(fontWeight: FontWeight.w600)),
