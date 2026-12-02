@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../services/realtime_service.dart';
 import '../../state/auth_provider.dart';
 import '../../widgets/brand.dart';
+import '../../widgets/estado_conexion.dart';
 import '../../widgets/selector_foto.dart';
 import '../../widgets/ui.dart';
 import '../admin/admin_home_screen.dart';
@@ -61,7 +62,11 @@ class _PerfilScreenState extends State<PerfilScreen> {
     final enVivo = context.read<RealtimeService>().conectadoEnVivo;
 
     return Scaffold(
-      appBar: AppBar(leading: MenuButton.si(context), title: const Text('Mi perfil')),
+      appBar: AppBar(
+        leading: MenuButton.si(context),
+        title: const Text('Mi perfil'),
+        actions: const [ServerConfigButton()],
+      ),
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(20), children: [

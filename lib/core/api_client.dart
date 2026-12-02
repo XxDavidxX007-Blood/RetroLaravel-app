@@ -1,18 +1,20 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show ValueNotifier, kIsWeb;
 import 'package:http/http.dart' as http;
-import 'package:flutter/foundation.dart' show ValueNotifier;
 
 import 'config.dart';
+import 'red_local.dart';
 
 /// Error devuelto por la API con el formato { success:false, message, errors? }.
 class ApiException implements Exception {
-  ApiException(this.message, {this.status, this.errors = const {}});
+  ApiException(this.message, {this.status, this.errors = const {}, this.servidor});
 
   final String message;
   final int? status;
   final Map<String, List<String>> errors;
+  final String? servidor;
 
   /// true cuando no hubo respuesta (sin red, servidor apagado, firewall o tiempo agotado).
   bool get sinConexion => status == null;
@@ -88,43 +90,98 @@ class ApiClient {
 
   static const _timeout = Duration(seconds: 15);
   static const _timeoutPrueba = Duration(seconds: 3);
+  static const _timeoutEscaneo = Duration(milliseconds: 700);
 
-  Future<void>? _buscando;
+  Future<bool>? _buscando;
 
-  /// Prueba todas las direcciones conocidas a la vez y se queda con la primera que responde.
-  /// Devuelve true si encontró un servidor.
-  Future<bool> descubrirServidor() async {
-    if (_buscando != null) {
-      await _buscando;
-      return enLinea.value;
+  /// Deduplica búsquedas simultáneas: primero prueba las URLs conocidas y,
+  /// si ninguna responde, escanea la subred Wi-Fi local.
+  Future<bool> descubrirServidor({bool escanearSubred = true}) {
+    final enCurso = _buscando;
+    if (enCurso != null) return enCurso;
+
+    final future = _ejecutarDescubrimiento(escanearSubred: escanearSubred);
+    _buscando = future;
+    future.whenComplete(() {
+      if (identical(_buscando, future)) _buscando = null;
+    });
+    return future;
+  }
+
+  Future<bool> _ejecutarDescubrimiento({required bool escanearSubred}) async {
+    final conocidos = config.candidatos;
+    final hallado = await _probarListaEnParalelo(conocidos, _timeoutPrueba);
+    if (hallado != null) {
+      if (hallado != config.baseUrl) await config.saveBaseUrl(hallado);
+      enLinea.value = true;
+      return true;
     }
-    final completer = Completer<void>();
-    _buscando = completer.future;
-    try {
-      final encontrado = Completer<String?>();
-      var pendientes = config.candidatos.length;
-      for (final base in config.candidatos) {
-        _http
-            .get(Uri.parse('$base/health'), headers: const {'Accept': 'application/json'})
-            .timeout(_timeoutPrueba)
-            .then((r) {
-          if (r.statusCode == 200 && r.body.contains('"success":true') && !encontrado.isCompleted) encontrado.complete(base);
-        }).catchError((_) {}).whenComplete(() {
-          pendientes--;
-          if (pendientes == 0 && !encontrado.isCompleted) encontrado.complete(null);
-        });
-      }
-      final base = await encontrado.future;
-      if (base != null) {
-        if (base != config.baseUrl) await config.saveBaseUrl(base);
+
+    if (escanearSubred && !kIsWeb) {
+      final halladoSubred = await _escanearSubredLocal(conocidos.toSet());
+      if (halladoSubred != null) {
+        if (halladoSubred != config.baseUrl) await config.saveBaseUrl(halladoSubred);
         enLinea.value = true;
         return true;
       }
-      enLinea.value = false;
+    }
+
+    enLinea.value = false;
+    return false;
+  }
+
+  Future<String?> _probarListaEnParalelo(List<String> urls, Duration timeout) async {
+    if (urls.isEmpty) return null;
+    final encontrado = Completer<String?>();
+    var pendientes = urls.length;
+    for (final base in urls) {
+      _esServidorValido(base, timeout).then((ok) {
+        if (ok && !encontrado.isCompleted) encontrado.complete(base);
+      }).whenComplete(() {
+        pendientes--;
+        if (pendientes == 0 && !encontrado.isCompleted) encontrado.complete(null);
+      });
+    }
+    return encontrado.future;
+  }
+
+  Future<String?> _escanearSubredLocal(Set<String> yaProbadas) async {
+    final ips = await ipsSubredLocal();
+    if (ips.isEmpty) return null;
+
+    final actual = Uri.tryParse(config.baseUrl);
+    final puertos = <int>{
+      if (actual != null && actual.hasPort) actual.port,
+      8001,
+      8000,
+    }.toList();
+
+    final objetivos = <String>[];
+    for (final port in puertos) {
+      for (final ip in ips) {
+        final base = 'http://$ip:$port/api/v1';
+        if (!yaProbadas.contains(base)) objetivos.add(base);
+      }
+    }
+
+    const tamanoLote = 64;
+    for (var i = 0; i < objetivos.length; i += tamanoLote) {
+      final fin = (i + tamanoLote) > objetivos.length ? objetivos.length : i + tamanoLote;
+      final lote = objetivos.sublist(i, fin);
+      final encontrado = await _probarListaEnParalelo(lote, _timeoutEscaneo);
+      if (encontrado != null) return encontrado;
+    }
+    return null;
+  }
+
+  Future<bool> _esServidorValido(String base, Duration timeout) async {
+    try {
+      final r = await _http
+          .get(Uri.parse('$base/health'), headers: const {'Accept': 'application/json'})
+          .timeout(timeout);
+      return r.statusCode == 200 && (r.body.contains('"success":true') || r.body.contains('"success": true'));
+    } catch (_) {
       return false;
-    } finally {
-      completer.complete();
-      _buscando = null;
     }
   }
 
@@ -153,20 +210,32 @@ class ApiClient {
     }
   }
 
+  Future<ApiResult> _enviarConRedescubrimiento(Future<http.Response> Function() request) async {
+    try {
+      return await _send(request);
+    } on ApiException catch (e) {
+      if (!e.sinConexion) rethrow;
+      final anterior = config.baseUrl;
+      if (!await descubrirServidor() || config.baseUrl == anterior) rethrow;
+      return _send(request);
+    }
+  }
+
   Future<ApiResult> post(String path, [Map<String, dynamic>? body]) =>
-      _send(() => _http.post(uri(path), headers: _headers, body: jsonEncode(body ?? {})));
+      _enviarConRedescubrimiento(() => _http.post(uri(path), headers: _headers, body: jsonEncode(body ?? {})));
 
   Future<ApiResult> put(String path, [Map<String, dynamic>? body]) =>
-      _send(() => _http.put(uri(path), headers: _headers, body: jsonEncode(body ?? {})));
+      _enviarConRedescubrimiento(() => _http.put(uri(path), headers: _headers, body: jsonEncode(body ?? {})));
 
   Future<ApiResult> patch(String path, [Map<String, dynamic>? body]) =>
-      _send(() => _http.patch(uri(path), headers: _headers, body: jsonEncode(body ?? {})));
+      _enviarConRedescubrimiento(() => _http.patch(uri(path), headers: _headers, body: jsonEncode(body ?? {})));
 
-  Future<ApiResult> delete(String path) => _send(() => _http.delete(uri(path), headers: _headers));
+  Future<ApiResult> delete(String path) =>
+      _enviarConRedescubrimiento(() => _http.delete(uri(path), headers: _headers));
 
   /// Envío multipart (fotos de perfil, imágenes de platos). Funciona en móvil y web (bytes).
   Future<ApiResult> multipart(String path, Map<String, String> fields, {String? fileField, List<int>? bytes, String? filename}) {
-    return _send(() async {
+    return _enviarConRedescubrimiento(() async {
       final req = http.MultipartRequest('POST', uri(path))
         ..headers.addAll({'Accept': 'application/json', if (token != null) 'Authorization': 'Bearer $token'})
         ..fields.addAll(fields);
@@ -178,6 +247,7 @@ class ApiClient {
   }
 
   Future<ApiResult> _send(Future<http.Response> Function() request) async {
+    final destino = config.servidorLegible;
     http.Response res;
     try {
       res = await request().timeout(_timeout);
@@ -185,14 +255,17 @@ class ApiClient {
     } on TimeoutException {
       enLinea.value = false;
       throw ApiException(
-        'El servidor ${config.servidorLegible} no respondió. Revisa que el celular esté en la misma red WiFi que el PC '
+        'El servidor $destino tardó demasiado en responder. Revisa que el celular esté en la misma red Wi-Fi '
         'y que el servidor esté encendido.',
+        servidor: destino,
       );
-    } catch (_) {
+    } catch (e) {
       enLinea.value = false;
+      final detalle = describirErrorRed(e);
+      final motivo = detalle != null ? ' ($detalle)' : '';
       throw ApiException(
-        'No se pudo conectar con ${config.servidorLegible}. Enciende el servidor en el PC (./iniciar.sh) '
-        'o cambia la dirección en Servidor.',
+        'No se pudo conectar con $destino$motivo. Enciende el servidor en el PC o cambia la dirección en Servidor.',
+        servidor: destino,
       );
     }
 
@@ -200,7 +273,11 @@ class ApiClient {
     try {
       body = (jsonDecode(utf8.decode(res.bodyBytes)) as Map).cast<String, dynamic>();
     } catch (_) {
-      throw ApiException('Respuesta inválida del servidor (HTTP ${res.statusCode}).', status: res.statusCode);
+      throw ApiException(
+        'Respuesta inválida de $destino (HTTP ${res.statusCode}).',
+        status: res.statusCode,
+        servidor: destino,
+      );
     }
 
     if (res.statusCode >= 400 || body['success'] == false) {
@@ -209,10 +286,12 @@ class ApiClient {
       if (rawErrors is Map) {
         rawErrors.forEach((k, v) => errors[k.toString()] = (v as List).map((e) => e.toString()).toList());
       }
+      final rawMsg = (body['message'] ?? '').toString().trim();
       final ex = ApiException(
-        (body['message'] ?? 'Error ${res.statusCode}').toString(),
+        rawMsg.isNotEmpty ? rawMsg : 'Error del servidor $destino (HTTP ${res.statusCode}).',
         status: res.statusCode,
         errors: errors,
+        servidor: destino,
       );
       if (ex.isUnauthorized && token != null) onUnauthorized?.call();
       throw ex;

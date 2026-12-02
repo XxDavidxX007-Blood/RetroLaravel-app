@@ -23,7 +23,7 @@ class _ServerConfigScreenState extends State<ServerConfigScreen> {
   Future<void> _guardar() async {
     await config.save(baseUrl: _url.text, reverbKey: _key.text, reverbPort: int.tryParse(_port.text) ?? 8080);
     _url.text = config.baseUrl;
-    if (mounted) mostrarMensaje(context, 'Configuración guardada. Si tenías sesión, vuelve a ingresar para aplicar el tiempo real.');
+    if (mounted) mostrarMensaje(context, 'Configuración guardada y aplicada.');
   }
 
   Future<void> _probar() async {

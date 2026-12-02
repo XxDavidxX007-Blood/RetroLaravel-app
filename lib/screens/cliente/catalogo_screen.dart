@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/api_client.dart';
+import '../../core/config.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../models/producto.dart';
@@ -10,6 +12,7 @@ import '../../services/cliente_service.dart';
 import '../../state/auth_provider.dart';
 import '../../state/cart_provider.dart';
 import '../../widgets/brand.dart';
+import '../../widgets/estado_conexion.dart';
 import '../../widgets/paginated_list.dart';
 import 'carrito_screen.dart';
 import 'producto_detalle_screen.dart';
@@ -28,10 +31,28 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
   int? _categoriaId;
   String _search = '';
   Timer? _debounce;
+  late final ApiClient _api = context.read<ApiClient>();
+  late final AppConfig _config = context.read<AppConfig>();
+  bool _estabaEnLinea = true;
 
   @override
   void initState() {
     super.initState();
+    _estabaEnLinea = _api.enLinea.value;
+    _api.enLinea.addListener(_onLineaCambio);
+    _config.baseUrlNotifier.addListener(_cargarCategorias);
+    _cargarCategorias();
+  }
+
+  void _onLineaCambio() {
+    final enLinea = _api.enLinea.value;
+    if (enLinea && !_estabaEnLinea && _categorias.isEmpty) {
+      _cargarCategorias();
+    }
+    _estabaEnLinea = enLinea;
+  }
+
+  void _cargarCategorias() {
     context.read<ClienteService>().categorias().then((c) {
       if (mounted) setState(() => _categorias = c);
     }).catchError((_) {});
@@ -39,6 +60,8 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
 
   @override
   void dispose() {
+    _api.enLinea.removeListener(_onLineaCambio);
+    _config.baseUrlNotifier.removeListener(_cargarCategorias);
     _debounce?.cancel();
     super.dispose();
   }
@@ -88,6 +111,7 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
           SizedBox(width: 10),
           Text('Nuestro menú'),
         ]),
+        actions: const [ServerConfigButton()],
       ),
       body: PaginatedList<Producto>(
         controller: _lista,

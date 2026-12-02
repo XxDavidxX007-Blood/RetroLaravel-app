@@ -11,14 +11,22 @@ Future<void> mostrarDetallePedido(BuildContext context, Future<Pedido> Function(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (ctx) => DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.7,
-      maxChildSize: 0.95,
-      builder: (ctx, scroll) => FutureBuilder<Pedido>(
-        future: cargar(),
-        builder: (ctx, snap) {
-          if (snap.hasError) return ErrorView(mensaje: mensajeDeError(snap.error!), onRetry: () => Navigator.pop(ctx));
+    builder: (ctx) {
+      var future = cargar();
+      return StatefulBuilder(
+        builder: (ctx, setModalState) => DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.7,
+          maxChildSize: 0.95,
+          builder: (ctx, scroll) => FutureBuilder<Pedido>(
+            future: future,
+            builder: (ctx, snap) {
+              if (snap.hasError) {
+                return ErrorView(
+                  mensaje: mensajeDeError(snap.error!),
+                  onRetry: () => setModalState(() => future = cargar()),
+                );
+              }
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           final p = snap.data!;
           final t = Theme.of(ctx).textTheme;
@@ -55,8 +63,10 @@ Future<void> mostrarDetallePedido(BuildContext context, Future<Pedido> Function(
             ]),
             if (acciones != null) ...[const SizedBox(height: 16), ...acciones(ctx, p)],
           ]);
-        },
-      ),
-    ),
+            },
+          ),
+        ),
+      );
+    },
   );
 }

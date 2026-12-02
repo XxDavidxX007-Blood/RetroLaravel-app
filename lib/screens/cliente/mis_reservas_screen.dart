@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/reserva.dart';
 import '../../services/cliente_service.dart';
+import '../../widgets/estado_conexion.dart';
 import '../../widgets/paginated_list.dart';
 import '../../widgets/ui.dart';
 
@@ -26,7 +27,10 @@ class _MisReservasScreenState extends State<MisReservasScreen> {
     final service = context.read<ClienteService>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mis reservas')),
+      appBar: AppBar(
+        title: const Text('Mis reservas'),
+        actions: const [ServerConfigButton()],
+      ),
       floatingActionButton: FloatingActionButton.extended(onPressed: _abrirFormulario, icon: const Icon(Icons.add), label: const Text('Reservar')),
       body: PaginatedList<Reserva>(
         controller: _lista,

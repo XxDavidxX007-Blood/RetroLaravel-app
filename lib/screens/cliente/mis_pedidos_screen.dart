@@ -6,6 +6,7 @@ import '../../models/pedido.dart';
 import '../../services/cliente_service.dart';
 import '../../widgets/paginated_list.dart';
 import '../../widgets/brand.dart';
+import '../../widgets/estado_conexion.dart';
 import '../../widgets/ui.dart';
 import '../comun/pedido_detalle.dart';
 
@@ -20,6 +21,7 @@ class MisPedidosScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Mis pedidos'),
+          actions: const [ServerConfigButton()],
           bottom: const TabBar(tabs: [
             Tab(icon: Icon(Icons.table_restaurant), text: 'Restaurante'),
             Tab(icon: Icon(Icons.delivery_dining), text: 'Domicilios'),

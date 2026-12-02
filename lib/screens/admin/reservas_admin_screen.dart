@@ -6,6 +6,7 @@ import '../../models/reserva.dart';
 import '../../models/user.dart';
 import '../../services/admin_service.dart';
 import '../../services/cliente_service.dart';
+import '../../widgets/estado_conexion.dart';
 import '../../widgets/paginated_list.dart';
 import '../../widgets/ui.dart';
 import 'admin_home_screen.dart';
@@ -36,6 +37,7 @@ class _ReservasAdminScreenState extends State<ReservasAdminScreen> {
       appBar: AppBar(
         leading: const MenuButton(),
         title: const Text('Reservas'),
+        actions: const [ServerConfigButton()],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(48),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [

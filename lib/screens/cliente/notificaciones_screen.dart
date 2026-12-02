@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/format.dart';
 import '../../models/otros.dart';
 import '../../services/cliente_service.dart';
+import '../../widgets/estado_conexion.dart';
 import '../../widgets/paginated_list.dart';
 import '../../widgets/ui.dart';
 
@@ -39,6 +40,7 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
       appBar: AppBar(
         title: const Text('Notificaciones'),
         actions: [
+          const ServerConfigButton(),
           IconButton(
             tooltip: 'Marcar todas como leídas',
             icon: const Icon(Icons.done_all),

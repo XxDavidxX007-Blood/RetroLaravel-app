@@ -7,7 +7,6 @@ import '../../widgets/brand.dart';
 import '../../widgets/estado_conexion.dart';
 import '../../widgets/ui.dart';
 import 'register_screen.dart';
-import 'server_config_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -57,13 +56,7 @@ class _LoginScreenState extends State<LoginScreen> {
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        actions: [
-          IconButton(
-            tooltip: 'Servidor',
-            icon: const Icon(Icons.settings_ethernet),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ServerConfigScreen())),
-          ),
-        ],
+        actions: const [ServerConfigButton()],
       ),
       body: FondoRetro(
         child: SafeArea(

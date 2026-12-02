@@ -71,16 +71,35 @@ void main() {
     expect(AppConfig.normalizar('https://mi-api.com/api/v1/'), 'https://mi-api.com/api/v1');
   });
 
-  test('si la dirección guardada no responde, encuentra el servidor en otra', () async {
+  test('si la dirección guardada no responde, encuentra el servidor en otra y notifica el cambio', () async {
     SharedPreferences.setMockInitialValues({});
     final cfg = AppConfig.instance..baseUrl = 'http://10.9.9.9:8001/api/v1';
+    var cambiosUrl = 0;
+    void listener() => cambiosUrl++;
+    cfg.baseUrlNotifier.addListener(listener);
+    addTearDown(() => cfg.baseUrlNotifier.removeListener(listener));
+
     final api = ApiClient(cfg, client: MockClient((req) async {
       if (req.url.host == '192.168.12.1') return json({'success': true, 'data': {}, 'message': 'OK'}, 200);
       throw http.ClientException('sin ruta');
     }));
 
-    expect(await api.descubrirServidor(), isTrue);
+    final resultados = await Future.wait([api.descubrirServidor(), api.descubrirServidor()]);
+    expect(resultados, [true, true]);
     expect(cfg.baseUrl, 'http://192.168.12.1:8001/api/v1');
     expect(api.enLinea.value, isTrue);
+    expect(cambiosUrl, 1);
+  });
+
+  test('el error de red incluye el host y puerto que falló', () async {
+    final cfg = AppConfig.instance..baseUrl = 'http://192.168.50.99:8001/api/v1';
+    final api = ApiClient(cfg, client: MockClient((_) async => throw http.ClientException('Connection refused')));
+
+    expect(
+      () => api.post('/auth/login', {}),
+      throwsA(isA<ApiException>()
+          .having((e) => e.sinConexion, 'sinConexion', true)
+          .having((e) => e.displayMessage, 'displayMessage', contains('192.168.50.99:8001'))),
+    );
   });
 }

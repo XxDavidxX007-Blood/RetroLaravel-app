@@ -4,9 +4,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/api_client.dart';
+import '../core/config.dart';
 import '../services/realtime_service.dart';
 import 'brand.dart';
 import 'ui.dart';
+
+/// Indica a las listas montadas dentro de un [IndexedStack] si su pestaña está visible.
+class VisibilidadTab extends InheritedWidget {
+  const VisibilidadTab({super.key, required this.activa, required super.child});
+
+  final bool activa;
+
+  static bool esActiva(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<VisibilidadTab>()?.activa ?? true;
+
+  @override
+  bool updateShouldNotify(VisibilidadTab oldWidget) => activa != oldWidget.activa;
+}
 
 /// Controlador para recargar una [PaginatedList] desde fuera (tras crear/editar).
 class PaginatedListController {
@@ -61,6 +75,22 @@ class _PaginatedListState<T> extends State<PaginatedList<T>> {
   /// (evita duplicados cuando una recarga manual coincide con un evento en tiempo real).
   int _gen = 0;
 
+  bool _activa = true;
+  bool _cargadoInicial = false;
+  bool _pendienteRefresco = false;
+  bool _silenciosoPendiente = true;
+  bool _estabaEnLinea = true;
+  ApiClient? _api;
+  AppConfig? _config;
+
+  R? _leerOpcional<R>() {
+    try {
+      return context.read<R>();
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -68,8 +98,64 @@ class _PaginatedListState<T> extends State<PaginatedList<T>> {
     _scroll.addListener(() {
       if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 300) _cargarMas();
     });
-    _sync = context.read<RealtimeService>().events.where((e) => widget.syncOn.contains(e.tipo)).listen((_) => _recargar(silencioso: true));
-    _recargar();
+
+    _api = _leerOpcional<ApiClient>();
+    _config = _leerOpcional<AppConfig>();
+    _estabaEnLinea = _api?.enLinea.value ?? true;
+    _api?.enLinea.addListener(_onLineaCambio);
+    _config?.baseUrlNotifier.addListener(_onUrlCambio);
+
+    _sync = context
+        .read<RealtimeService>()
+        .events
+        .where((e) => widget.syncOn.contains(e.tipo))
+        .listen((_) => _programarRefresco(silencioso: true));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final activa = VisibilidadTab.esActiva(context);
+    final recienVisible = activa && !_activa;
+    _activa = activa;
+
+    if (!_cargadoInicial && activa) {
+      _cargadoInicial = true;
+      _pendienteRefresco = false;
+      _silenciosoPendiente = true;
+      Future.microtask(() {
+        if (mounted) _recargar();
+      });
+    } else if (recienVisible && _pendienteRefresco) {
+      _pendienteRefresco = false;
+      final silencioso = _silenciosoPendiente && _items.isNotEmpty && _error == null;
+      _silenciosoPendiente = true;
+      Future.microtask(() {
+        if (mounted) _recargar(silencioso: silencioso);
+      });
+    }
+  }
+
+  void _onUrlCambio() {
+    _programarRefresco(silencioso: _items.isNotEmpty && _error == null);
+  }
+
+  void _onLineaCambio() {
+    final enLinea = _api?.enLinea.value ?? true;
+    if (enLinea && !_estabaEnLinea && (_error != null || _items.isEmpty)) {
+      _programarRefresco(silencioso: false);
+    }
+    _estabaEnLinea = enLinea;
+  }
+
+  void _programarRefresco({required bool silencioso}) {
+    if (!mounted) return;
+    if (_activa && _cargadoInicial) {
+      _recargar(silencioso: silencioso);
+    } else {
+      _silenciosoPendiente = _pendienteRefresco ? (_silenciosoPendiente && silencioso) : silencioso;
+      _pendienteRefresco = true;
+    }
   }
 
   @override
@@ -80,6 +166,8 @@ class _PaginatedListState<T> extends State<PaginatedList<T>> {
 
   @override
   void dispose() {
+    _api?.enLinea.removeListener(_onLineaCambio);
+    _config?.baseUrlNotifier.removeListener(_onUrlCambio);
     _sync?.cancel();
     _scroll.dispose();
     super.dispose();

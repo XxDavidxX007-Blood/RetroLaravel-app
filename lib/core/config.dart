@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Configuración de conexión con el backend Laravel.
@@ -19,7 +20,7 @@ class AppConfig {
   /// sola si la principal no responde, p. ej. cuando el PC cambia de red o de IP.
   static const String _candidatosCompilados = String.fromEnvironment(
     'API_CANDIDATES',
-    defaultValue: 'http://192.168.12.1:8001/api/v1,http://10.3.241.73:8001/api/v1,http://10.0.2.2:8001/api/v1,http://10.0.2.2:8000/api/v1',
+    defaultValue: 'http://192.168.12.1:8001/api/v1,http://10.3.241.73:8001/api/v1,http://10.0.2.2:8001/api/v1,http://10.0.2.2:8000/api/v1,http://127.0.0.1:8001/api/v1,http://127.0.0.1:8000/api/v1',
   );
 
   /// Direcciones a probar, sin repetir, empezando por la configurada.
@@ -44,13 +45,21 @@ class AppConfig {
   static const _kReverbKey = 'reverb_app_key';
   static const _kReverbPort = 'reverb_port';
 
-  String baseUrl = defaultBaseUrl;
+  /// Notifica cada vez que cambia la URL base de la API (manual o por autodescubrimiento).
+  final ValueNotifier<String> baseUrlNotifier = ValueNotifier<String>(defaultBaseUrl);
+
+  /// Notifica cada vez que se guarda la configuración (incluidos ajustes de Reverb).
+  final ValueNotifier<int> configVersion = ValueNotifier<int>(0);
+
+  String get baseUrl => baseUrlNotifier.value;
+  set baseUrl(String value) => baseUrlNotifier.value = value;
+
   String reverbKey = defaultReverbKey;
   int reverbPort = defaultReverbPort;
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    baseUrl = prefs.getString(_kBaseUrl) ?? defaultBaseUrl;
+    baseUrlNotifier.value = prefs.getString(_kBaseUrl) ?? defaultBaseUrl;
     reverbKey = prefs.getString(_kReverbKey) ?? defaultReverbKey;
     reverbPort = prefs.getInt(_kReverbPort) ?? defaultReverbPort;
   }
@@ -58,24 +67,28 @@ class AppConfig {
   /// Guarda solo la URL (cuando la app encuentra el servidor por su cuenta).
   Future<void> saveBaseUrl(String url) async {
     final prefs = await SharedPreferences.getInstance();
-    baseUrl = normalizar(url);
-    await prefs.setString(_kBaseUrl, baseUrl);
+    final normalizada = normalizar(url);
+    await prefs.setString(_kBaseUrl, normalizada);
+    baseUrlNotifier.value = normalizada;
   }
 
   /// Host:puerto legible para mostrar en pantalla.
   String get servidorLegible {
     final u = Uri.tryParse(baseUrl);
-    return u == null ? baseUrl : '${u.host}:${u.port}';
+    if (u == null) return baseUrl;
+    return u.hasPort ? '${u.host}:${u.port}' : u.host;
   }
 
   Future<void> save({required String baseUrl, required String reverbKey, required int reverbPort}) async {
     final prefs = await SharedPreferences.getInstance();
-    this.baseUrl = normalizar(baseUrl);
+    final normalizada = normalizar(baseUrl);
     this.reverbKey = reverbKey.trim();
     this.reverbPort = reverbPort;
-    await prefs.setString(_kBaseUrl, this.baseUrl);
+    await prefs.setString(_kBaseUrl, normalizada);
     await prefs.setString(_kReverbKey, this.reverbKey);
     await prefs.setInt(_kReverbPort, reverbPort);
+    baseUrlNotifier.value = normalizada;
+    configVersion.value++;
   }
 
   /// Quita la barra final y agrega /api/v1 si el usuario solo escribió el host.

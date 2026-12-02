@@ -6,6 +6,7 @@ import '../../models/otros.dart';
 import '../../models/producto.dart';
 import '../../services/admin_service.dart';
 import '../../services/cliente_service.dart';
+import '../../widgets/estado_conexion.dart';
 import '../../widgets/paginated_list.dart';
 import '../../widgets/ui.dart';
 import 'admin_home_screen.dart';
@@ -104,7 +105,11 @@ class _ReportesScreenState extends State<ReportesScreen> {
     ];
 
     return Scaffold(
-      appBar: AppBar(leading: const MenuButton(), title: const Text('Reportes')),
+      appBar: AppBar(
+        leading: const MenuButton(),
+        title: const Text('Reportes'),
+        actions: const [ServerConfigButton()],
+      ),
       body: PaginatedList<Reporte>(
         controller: _lista,
         syncOn: const {},
