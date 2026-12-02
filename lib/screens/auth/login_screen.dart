@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../state/auth_provider.dart';
 import '../../core/theme.dart';
 import '../../widgets/brand.dart';
+import '../../widgets/estado_conexion.dart';
 import '../../widgets/ui.dart';
 import 'register_screen.dart';
 import 'server_config_screen.dart';
@@ -77,7 +78,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   const RetroLogo(size: 110),
                   const SizedBox(height: 12),
                   Text('Inicia sesión para continuar', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: RetroColors.goldLight)),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 20),
+                  const EstadoConexion(),
+                  const SizedBox(height: 20),
                   TextFormField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
@@ -105,9 +108,16 @@ class _LoginScreenState extends State<LoginScreen> {
                   FilledButton(
                     onPressed: _cargando ? null : _entrar,
                     style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
-                    child: _cargando
-                        ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('Ingresar'),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: _cargando
+                          ? const Row(key: ValueKey('cargando'), mainAxisSize: MainAxisSize.min, children: [
+                              SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                              SizedBox(width: 12),
+                              Text('Entrando…'),
+                            ])
+                          : const Text('Ingresar', key: ValueKey('ingresar')),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextButton(

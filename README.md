@@ -85,6 +85,15 @@ lib/
 3. Usuarios de prueba (creados por los seeders, contraseña `password123`):
    `tovar@gmail.com` (Administrador), `keiner@gmail.com` (Empleado), `alicia@gmail.com` (Cliente).
 
+## Si la app no conecta
+
+- La app busca sola el servidor: prueba la dirección guardada, la del WiFi que comparte el PC
+  (`192.168.12.1`), la IP anterior del PC y la del emulador. En el login se ve el estado
+  ("Conectado a…", "Buscando…" o "Sin conexión" con botón **Reintentar**).
+- Dentro de la app, si se pierde la conexión aparece una franja roja que reintenta cada 5 segundos.
+- En el PC: `./iniciar.sh estado` muestra si el servidor está encendido y las direcciones a usar.
+- Si el celular sigue sin conectar, abre los puertos del firewall: `sudo ufw allow 8001,8080/tcp`.
+
 ## Generar la APK
 
 ```bash

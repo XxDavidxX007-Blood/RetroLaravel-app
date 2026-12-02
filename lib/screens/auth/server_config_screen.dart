@@ -40,6 +40,22 @@ class _ServerConfigScreenState extends State<ServerConfigScreen> {
     }
   }
 
+  Future<void> _buscar() async {
+    setState(() => _probando = true);
+    final api = context.read<ApiClient>();
+    final ok = await api.descubrirServidor();
+    if (!mounted) return;
+    setState(() {
+      _probando = false;
+      _url.text = config.baseUrl;
+    });
+    mostrarMensaje(
+      context,
+      ok ? 'Servidor encontrado en ${config.servidorLegible}' : 'No se encontró el servidor. Revisa que esté encendido y en la misma red.',
+      error: !ok,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -57,7 +73,13 @@ class _ServerConfigScreenState extends State<ServerConfigScreen> {
         const SizedBox(height: 12),
         TextField(controller: _port, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'REVERB_PORT')),
         const SizedBox(height: 24),
-        FilledButton.icon(onPressed: _probando ? null : _probar, icon: const Icon(Icons.wifi_tethering), label: const Text('Guardar y probar conexión')),
+        FilledButton.icon(
+          onPressed: _probando ? null : _buscar,
+          icon: const Icon(Icons.travel_explore),
+          label: const Text('Buscar el servidor automáticamente'),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(onPressed: _probando ? null : _probar, icon: const Icon(Icons.wifi_tethering), label: const Text('Guardar y probar esta dirección')),
         const SizedBox(height: 8),
         OutlinedButton(onPressed: _guardar, child: const Text('Solo guardar')),
       ]),

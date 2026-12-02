@@ -8,6 +8,7 @@ import 'screens/cliente/cliente_home_screen.dart';
 import 'state/auth_provider.dart';
 import 'state/cart_provider.dart';
 import 'widgets/brand.dart';
+import 'widgets/estado_conexion.dart';
 
 class RetroRestauranteApp extends StatelessWidget {
   const RetroRestauranteApp({super.key});
@@ -37,9 +38,11 @@ class _RootGate extends StatelessWidget {
     final Widget pantalla = switch (auth.status) {
       AuthStatus.cargando => const Scaffold(body: FondoRetro(child: Center(child: RetroLogo(size: 120, latido: true)))),
       AuthStatus.invitado => const LoginScreen(),
-      AuthStatus.autenticado => auth.user!.isStaff
-          ? const AdminHomeScreen()
-          : ChangeNotifierProvider.value(value: context.read<CartProvider>(), child: const ClienteHomeScreen()),
+      AuthStatus.autenticado => AvisoSinConexion(
+          child: auth.user!.isStaff
+              ? const AdminHomeScreen()
+              : ChangeNotifierProvider.value(value: context.read<CartProvider>(), child: const ClienteHomeScreen()),
+        ),
     };
 
     // Transición suave entre carga, login y la app.

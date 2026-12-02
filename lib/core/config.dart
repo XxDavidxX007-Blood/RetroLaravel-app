@@ -15,6 +15,23 @@ class AppConfig {
     defaultValue: 'http://10.0.2.2:8000/api/v1',
   );
 
+  /// Otras direcciones donde puede estar el servidor (separadas por coma). La app las prueba
+  /// sola si la principal no responde, p. ej. cuando el PC cambia de red o de IP.
+  static const String _candidatosCompilados = String.fromEnvironment(
+    'API_CANDIDATES',
+    defaultValue: 'http://192.168.12.1:8001/api/v1,http://10.3.241.73:8001/api/v1,http://10.0.2.2:8001/api/v1,http://10.0.2.2:8000/api/v1',
+  );
+
+  /// Direcciones a probar, sin repetir, empezando por la configurada.
+  List<String> get candidatos {
+    final lista = <String>[baseUrl, defaultBaseUrl, ..._candidatosCompilados.split(',')];
+    final vistos = <String>{};
+    return [
+      for (final u in lista)
+        if (u.trim().isNotEmpty && vistos.add(normalizar(u))) normalizar(u),
+    ];
+  }
+
   /// Clave pública de Reverb (REVERB_APP_KEY del .env de Laravel).
   /// Vacía = sin WebSocket, solo sincronización por consulta periódica.
   static const String defaultReverbKey = String.fromEnvironment('REVERB_APP_KEY', defaultValue: '');
@@ -36,6 +53,19 @@ class AppConfig {
     baseUrl = prefs.getString(_kBaseUrl) ?? defaultBaseUrl;
     reverbKey = prefs.getString(_kReverbKey) ?? defaultReverbKey;
     reverbPort = prefs.getInt(_kReverbPort) ?? defaultReverbPort;
+  }
+
+  /// Guarda solo la URL (cuando la app encuentra el servidor por su cuenta).
+  Future<void> saveBaseUrl(String url) async {
+    final prefs = await SharedPreferences.getInstance();
+    baseUrl = normalizar(url);
+    await prefs.setString(_kBaseUrl, baseUrl);
+  }
+
+  /// Host:puerto legible para mostrar en pantalla.
+  String get servidorLegible {
+    final u = Uri.tryParse(baseUrl);
+    return u == null ? baseUrl : '${u.host}:${u.port}';
   }
 
   Future<void> save({required String baseUrl, required String reverbKey, required int reverbPort}) async {

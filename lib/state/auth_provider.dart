@@ -34,6 +34,10 @@ class AuthProvider extends ChangeNotifier {
     }
     api.token = token;
     try {
+      // Si la dirección guardada ya no responde (cambió la IP del PC), busca el servidor.
+      if (!await api.descubrirServidor()) {
+        throw ApiException('No se encontró el servidor en la red.');
+      }
       user = await authService.me();
       _entrar(token);
     } on ApiException catch (e) {
@@ -50,7 +54,14 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> login(String email, String password) async {
-    final r = await authService.login(email, password);
+    AuthResult r;
+    try {
+      r = await authService.login(email, password);
+    } on ApiException catch (e) {
+      // Sin respuesta: busca el servidor en las otras direcciones y vuelve a intentar una vez.
+      if (!e.sinConexion || !await api.descubrirServidor()) rethrow;
+      r = await authService.login(email, password);
+    }
     await storage.write(r.token);
     api.token = r.token;
     user = r.user;

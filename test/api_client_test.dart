@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:retro_restaurante/core/api_client.dart';
 import 'package:retro_restaurante/core/config.dart';
 import 'package:retro_restaurante/models/pedido.dart';
@@ -68,5 +69,18 @@ void main() {
   test('normaliza la URL del servidor', () {
     expect(AppConfig.normalizar('192.168.1.50:8000/'), 'http://192.168.1.50:8000/api/v1');
     expect(AppConfig.normalizar('https://mi-api.com/api/v1/'), 'https://mi-api.com/api/v1');
+  });
+
+  test('si la dirección guardada no responde, encuentra el servidor en otra', () async {
+    SharedPreferences.setMockInitialValues({});
+    final cfg = AppConfig.instance..baseUrl = 'http://10.9.9.9:8001/api/v1';
+    final api = ApiClient(cfg, client: MockClient((req) async {
+      if (req.url.host == '192.168.12.1') return json({'success': true, 'data': {}, 'message': 'OK'}, 200);
+      throw http.ClientException('sin ruta');
+    }));
+
+    expect(await api.descubrirServidor(), isTrue);
+    expect(cfg.baseUrl, 'http://192.168.12.1:8001/api/v1');
+    expect(api.enLinea.value, isTrue);
   });
 }
