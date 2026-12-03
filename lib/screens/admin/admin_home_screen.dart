@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../services/cliente_service.dart';
+import '../../services/realtime_service.dart';
 import '../../state/auth_provider.dart';
 import '../../widgets/brand.dart';
+import '../cliente/notificaciones_screen.dart';
 import '../cliente/perfil_screen.dart';
 import 'dashboard_screen.dart';
 import 'inventario_screen.dart';
@@ -30,6 +35,52 @@ class AdminHomeScreen extends StatefulWidget {
 
 class _AdminHomeScreenState extends State<AdminHomeScreen> {
   int _actual = 0;
+  int _noLeidas = 0;
+  StreamSubscription? _sync;
+
+  @override
+  void initState() {
+    super.initState();
+    _contar();
+    _sync = context.read<RealtimeService>().events.listen((e) {
+      _contar();
+      // Aviso inmediato al personal cuando entra un pedido nuevo.
+      if (e.tipo == 'pedido' && e.data['accion'] == 'creado' && mounted) {
+        final esDomicilio = e.data['tipo_pedido_id'] == 2;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 6),
+            content: Row(children: [
+              Icon(esDomicilio ? Icons.delivery_dining : Icons.receipt_long, color: Colors.amber),
+              const SizedBox(width: 10),
+              Expanded(child: Text(esDomicilio ? '¡Nuevo domicilio #${e.data['pedido_id']}!' : '¡Nuevo pedido #${e.data['pedido_id']}!')),
+            ]),
+            action: SnackBarAction(label: 'Ver', onPressed: () => _irA(esDomicilio ? 'Domicilios' : 'Pedidos')),
+          ));
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _sync?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _contar() async {
+    try {
+      final n = await context.read<ClienteService>().noLeidas();
+      if (mounted) setState(() => _noLeidas = n);
+    } catch (_) {}
+  }
+
+  void _irA(String titulo) {
+    final user = context.read<AuthProvider>().user!;
+    final i = _todos.where((m) => !m.soloAdmin || user.isAdmin).toList().indexWhere((m) => m.titulo == titulo);
+    if (i >= 0) setState(() => _actual = i);
+  }
 
   static final _todos = <_Modulo>[
     _Modulo('Dashboard', Icons.dashboard_outlined, () => const DashboardScreen(), soloAdmin: true),
@@ -40,6 +91,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     _Modulo('Menú', Icons.restaurant_menu_outlined, () => const MenuAdminScreen(), soloAdmin: true),
     _Modulo('Usuarios', Icons.people_outline, () => const UsuariosScreen(), soloAdmin: true),
     _Modulo('Reportes', Icons.bar_chart_outlined, () => const ReportesScreen(), soloAdmin: true),
+    _Modulo('Notificaciones', Icons.notifications_outlined, () => const NotificacionesScreen()),
     _Modulo('Mi perfil', Icons.person_outline, () => const PerfilScreen()),
   ];
 
@@ -65,7 +117,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               Text(user.rol ?? '', style: Theme.of(context).textTheme.bodySmall),
             ]),
           ),
-          ...modulos.map((m) => NavigationDrawerDestination(icon: Icon(m.icono), label: Text(m.titulo))),
+          ...modulos.map((m) => NavigationDrawerDestination(
+                icon: m.titulo == 'Notificaciones'
+                    ? Badge(isLabelVisible: _noLeidas > 0, label: Text('$_noLeidas'), child: Icon(m.icono))
+                    : Icon(m.icono),
+                label: Text(m.titulo),
+              )),
         ],
       ),
       // Cada módulo trae su propio Scaffold/AppBar; el botón de menú abre este drawer.

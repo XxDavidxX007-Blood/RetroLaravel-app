@@ -53,6 +53,8 @@ class ClienteService {
     return r.message;
   }
 
+  Future<String> cancelarReserva(int id) async => (await api.post('/mis-reservas/$id/cancelar')).message;
+
   Future<String> eliminarReserva(int id) async => (await api.delete('/mis-reservas/$id')).message;
 
   // ===== Notificaciones =====

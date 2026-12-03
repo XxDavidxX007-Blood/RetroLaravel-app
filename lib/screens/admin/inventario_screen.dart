@@ -186,7 +186,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
                     child: ListView.separated(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                       itemCount: movs.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (ctx, i) {
                         final m = movs[i];
                         final entrada = m.esEntrada;

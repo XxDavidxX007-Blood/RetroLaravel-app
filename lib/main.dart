@@ -27,6 +27,12 @@ Future<void> main() async {
     storage: TokenStorage(),
   );
 
+  // Al cerrar sesión (o si vence) se vacía el carrito para que el siguiente usuario no lo herede.
+  final cart = CartProvider();
+  auth.addListener(() {
+    if (auth.status == AuthStatus.invitado && !cart.vacio) cart.vaciar();
+  });
+
   runApp(
     MultiProvider(
       providers: [
@@ -36,7 +42,7 @@ Future<void> main() async {
         Provider(create: (_) => ClienteService(api)),
         Provider(create: (_) => AdminService(api)),
         ChangeNotifierProvider.value(value: auth),
-        ChangeNotifierProvider(create: (_) => CartProvider()),
+        ChangeNotifierProvider.value(value: cart),
       ],
       child: const RetroRestauranteApp(),
     ),

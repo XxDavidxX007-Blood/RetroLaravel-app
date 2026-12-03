@@ -49,6 +49,19 @@ class _MisReservasScreenState extends State<MisReservasScreen> {
               showDragHandle: true,
               builder: (sheet) => SafeArea(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  if (r.estado == 'Pendiente' || r.estado == 'Confirmada')
+                    ListTile(
+                      leading: const Icon(Icons.event_busy, color: Colors.orange),
+                      title: const Text('Cancelar reserva'),
+                      subtitle: const Text('Queda en tu historial y la mesa se libera'),
+                      onTap: () async {
+                        Navigator.pop(sheet);
+                        if (!await confirmar(context, 'Cancelar reserva', '¿Cancelar tu reserva del ${r.fecha} a las ${r.hora}?', accion: 'Sí, cancelar', peligro: true)) return;
+                        if (!context.mounted) return;
+                        if (await ejecutar(context, () => service.cancelarReserva(r.id))) _lista.reload();
+                      },
+                    ),
+                  if (r.estado == 'Pendiente' || r.estado == 'Confirmada')
                   ListTile(
                     leading: const Icon(Icons.edit),
                     title: const Text('Modificar reserva'),

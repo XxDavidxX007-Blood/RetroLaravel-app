@@ -91,7 +91,7 @@ class _RetroLogoState extends State<RetroLogo>
               'assets/branding/copa.png',
               fit: BoxFit.contain,
               filterQuality: FilterQuality.high,
-              errorBuilder: (_, __, ___) => Icon(
+              errorBuilder: (_, _, _) => Icon(
                 Icons.restaurant,
                 color: RetroColors.goldLight,
                 size: widget.size * 0.55,
@@ -198,7 +198,7 @@ class FotoProducto extends StatelessWidget {
                   height: height,
                   color: cs.surfaceContainerHigh,
                 ),
-          errorBuilder: (_, __, ___) => vacio(),
+          errorBuilder: (_, _, _) => vacio(),
         ),
       );
     }
@@ -211,12 +211,12 @@ class FotoProducto extends StatelessWidget {
         height: height,
         fit: BoxFit.cover,
         fadeInDuration: const Duration(milliseconds: 400),
-        placeholder: (_, __) => _Brillo(
+        placeholder: (_, _) => _Brillo(
           width: width,
           height: height,
           color: cs.surfaceContainerHigh,
         ),
-        errorWidget: (_, __, ___) => vacio(),
+        errorWidget: (_, _, _) => vacio(),
       ),
     );
   }
@@ -254,7 +254,7 @@ class _BrilloState extends State<_Brillo>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _c,
-      builder: (_, __) => Container(
+      builder: (_, _) => Container(
         width: widget.width,
         height: widget.height,
         decoration: BoxDecoration(

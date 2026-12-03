@@ -6,7 +6,11 @@ import '../../models/otros.dart';
 import '../../services/cliente_service.dart';
 import '../../widgets/estado_conexion.dart';
 import '../../widgets/paginated_list.dart';
+import '../../services/admin_service.dart';
+import '../../state/auth_provider.dart';
 import '../../widgets/ui.dart';
+import '../admin/admin_home_screen.dart';
+import '../comun/pedido_detalle.dart';
 
 class NotificacionesScreen extends StatefulWidget {
   const NotificacionesScreen({super.key, this.onCambio});
@@ -27,6 +31,8 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
         _ => Icons.receipt_long,
       };
 
+  bool _abrePedido(Notificacion n) => n.referenciaId != null && (n.tipo == 'pedido' || n.tipo == 'domicilio');
+
   void _cambio() {
     _lista.reload();
     widget.onCambio?.call();
@@ -38,6 +44,7 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: MenuButton.si(context),
         title: const Text('Notificaciones'),
         actions: [
           const ServerConfigButton(),
@@ -95,16 +102,26 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
               title: Text(n.titulo, style: TextStyle(fontWeight: n.leida ? FontWeight.normal : FontWeight.bold)),
               subtitle: Text('${n.mensaje}\n${fechaHora(n.createdAt)}'),
               isThreeLine: true,
-              onTap: n.leida
-                  ? null
-                  : () async {
-                      try {
-                        await service.marcarLeida(n.id);
-                        _cambio();
-                      } catch (e) {
-                        if (context.mounted) mostrarMensaje(context, mensajeDeError(e), error: true);
-                      }
-                    },
+              trailing: _abrePedido(n) ? const Icon(Icons.chevron_right) : null,
+              onTap: () async {
+                if (!n.leida) {
+                  try {
+                    await service.marcarLeida(n.id);
+                    _cambio();
+                  } catch (e) {
+                    if (context.mounted) mostrarMensaje(context, mensajeDeError(e), error: true);
+                    return;
+                  }
+                }
+                if (_abrePedido(n) && context.mounted) {
+                  final esPersonal = context.read<AuthProvider>().user?.isStaff ?? false;
+                  final admin = context.read<AdminService>();
+                  mostrarDetallePedido(
+                    context,
+                    () => esPersonal ? admin.pedido('pedidos', n.referenciaId!) : service.pedido(n.referenciaId!),
+                  );
+                }
+              },
             ),
           ),
         ),
